@@ -1,4 +1,4 @@
-// plastic-slinger-glance-card v1.2.1 — compact 2xX 16:9 active-print camera glance grid
+// plastic-slinger-glance-card v1.2.2 — compact 2xX 16:9 active-print camera glance grid
 // (`custom:plastic-slinger-glance-card`) with native popup printer control modal
 // (Pause, Resume, Cancel, Chamber Light, Auto-Unload, and 2D bed-map Skip Part),
 // plus `custom:plastic-slinger-notifications-card` for visual farm alerts with
@@ -13,7 +13,7 @@
 // Assistant Mobile Companion App over LAN, Nabu Casa, or reverse proxies without
 // iframes or Ingress session cookies.
 
-const CARD_VERSION = "1.2.1";
+const CARD_VERSION = "1.2.2";
 
 console.info(
   `%c PLASTIC-SLINGER-GLANCE-CARD %c v${CARD_VERSION} `,
@@ -28,6 +28,7 @@ const DEFAULT_COLORS = {
   printing: "#8b4ce8",
   complete: "#1ca87a",
   paused: "#f37920",
+  busy: "#f37920",
   failed: "#e3342a",
 };
 
@@ -317,19 +318,19 @@ const MODAL_STYLES = `
     cursor: default;
   }
   .pill-btn.warn {
-    background: rgba(243, 121, 32, 0.16);
-    border-color: rgba(243, 121, 32, 0.55);
-    color: #fdba74;
+    background: color-mix(in srgb, var(--glance-paused, #f37920) 16%, transparent);
+    border-color: color-mix(in srgb, var(--glance-paused, #f37920) 55%, transparent);
+    color: color-mix(in srgb, var(--glance-paused, #f37920) 45%, #fff);
   }
   .pill-btn.ok {
-    background: rgba(28, 168, 122, 0.18);
-    border-color: rgba(28, 168, 122, 0.6);
-    color: #6ee7b7;
+    background: color-mix(in srgb, var(--glance-complete, #1ca87a) 18%, transparent);
+    border-color: color-mix(in srgb, var(--glance-complete, #1ca87a) 60%, transparent);
+    color: color-mix(in srgb, var(--glance-complete, #1ca87a) 45%, #fff);
   }
   .pill-btn.danger {
-    background: rgba(227, 52, 42, 0.16);
-    border-color: rgba(227, 52, 42, 0.55);
-    color: #fca5a5;
+    background: color-mix(in srgb, var(--glance-failed, #e3342a) 16%, transparent);
+    border-color: color-mix(in srgb, var(--glance-failed, #e3342a) 55%, transparent);
+    color: color-mix(in srgb, var(--glance-failed, #e3342a) 45%, #fff);
   }
   .pill-btn.active-once {
     background: rgba(20, 150, 127, 0.22);
@@ -337,9 +338,9 @@ const MODAL_STYLES = `
     color: var(--ps-teal-bright);
   }
   .pill-btn.active-always {
-    background: rgba(139, 76, 232, 0.22);
-    border-color: #a855f7;
-    color: #d8b4fe;
+    background: color-mix(in srgb, var(--glance-printing, #8b4ce8) 22%, transparent);
+    border-color: var(--glance-printing, #8b4ce8);
+    color: color-mix(in srgb, var(--glance-printing, #8b4ce8) 40%, #fff);
   }
   .confirm-bar {
     display: flex;
@@ -349,13 +350,13 @@ const MODAL_STYLES = `
     gap: 8px;
     padding: 9px 11px;
     border-radius: 9px;
-    background: rgba(227, 52, 42, 0.12);
-    border: 1px solid rgba(227, 52, 42, 0.45);
+    background: color-mix(in srgb, var(--glance-failed, #e3342a) 12%, transparent);
+    border: 1px solid color-mix(in srgb, var(--glance-failed, #e3342a) 45%, transparent);
     font-size: 12.5px;
   }
   .confirm-bar.warn {
-    background: rgba(243, 121, 32, 0.12);
-    border-color: rgba(243, 121, 32, 0.45);
+    background: color-mix(in srgb, var(--glance-paused, #f37920) 12%, transparent);
+    border-color: color-mix(in srgb, var(--glance-paused, #f37920) 45%, transparent);
   }
   .confirm-btns {
     display: flex;
@@ -369,14 +370,14 @@ const MODAL_STYLES = `
     font-weight: 600;
   }
   .notice-bar.ok {
-    background: rgba(28, 168, 122, 0.15);
-    border: 1px solid rgba(28, 168, 122, 0.5);
-    color: #6ee7b7;
+    background: color-mix(in srgb, var(--glance-complete, #1ca87a) 15%, transparent);
+    border: 1px solid color-mix(in srgb, var(--glance-complete, #1ca87a) 50%, transparent);
+    color: color-mix(in srgb, var(--glance-complete, #1ca87a) 45%, #fff);
   }
   .notice-bar.err {
-    background: rgba(227, 52, 42, 0.15);
-    border: 1px solid rgba(227, 52, 42, 0.5);
-    color: #fca5a5;
+    background: color-mix(in srgb, var(--glance-failed, #e3342a) 15%, transparent);
+    border: 1px solid color-mix(in srgb, var(--glance-failed, #e3342a) 50%, transparent);
+    color: color-mix(in srgb, var(--glance-failed, #e3342a) 45%, #fff);
   }
   .skip-drawer {
     display: flex;
@@ -418,12 +419,12 @@ const MODAL_STYLES = `
     transition: fill 0.12s ease;
   }
   .skip-part.is-current {
-    fill: rgba(139, 76, 232, 0.38);
-    stroke: #a855f7;
+    fill: color-mix(in srgb, var(--glance-printing, #8b4ce8) 38%, transparent);
+    stroke: var(--glance-printing, #8b4ce8);
   }
   .skip-part.is-selected {
-    fill: rgba(227, 52, 42, 0.45);
-    stroke: #f87171;
+    fill: color-mix(in srgb, var(--glance-failed, #e3342a) 45%, transparent);
+    stroke: var(--glance-failed, #e3342a);
   }
   .skip-part.is-excluded {
     fill: rgba(107, 114, 128, 0.18);
@@ -453,8 +454,8 @@ const MODAL_STYLES = `
     text-align: left;
   }
   .skip-item.is-selected {
-    border-color: #f87171;
-    background: rgba(227, 52, 42, 0.16);
+    border-color: var(--glance-failed, #e3342a);
+    background: color-mix(in srgb, var(--glance-failed, #e3342a) 16%, transparent);
   }
   .skip-item.is-excluded {
     opacity: 0.48;
@@ -651,10 +652,12 @@ class PlasticSlingerGlanceCard extends HTMLElement {
   _statusColors() {
     const stateObj = this._hass?.states?.[this._config?.entity];
     const cc = stateObj?.attributes?.status_colors || {};
+    const paused = cc.paused || DEFAULT_COLORS.paused;
     return {
       printing: cc.printing || DEFAULT_COLORS.printing,
       complete: cc.complete || DEFAULT_COLORS.complete,
-      paused: cc.paused || DEFAULT_COLORS.paused,
+      paused,
+      busy: cc.busy || paused,
       failed: cc.failed || DEFAULT_COLORS.failed,
     };
   }
@@ -871,6 +874,7 @@ class PlasticSlingerGlanceCard extends HTMLElement {
           --glance-printing: ${esc(colors.printing)};
           --glance-complete: ${esc(colors.complete)};
           --glance-paused: ${esc(colors.paused)};
+          --glance-busy: ${esc(colors.busy)};
           --glance-failed: ${esc(colors.failed)};
           --ps-teal: #14967f;
           --ps-teal-bright: #2dd4bf;
@@ -940,6 +944,7 @@ class PlasticSlingerGlanceCard extends HTMLElement {
         .tile.is-printing { --tile-accent: var(--glance-printing); }
         .tile.is-complete { --tile-accent: var(--glance-complete); }
         .tile.is-paused   { --tile-accent: var(--glance-paused); }
+        .tile.is-busy     { --tile-accent: var(--glance-busy); }
         .tile.is-failed   { --tile-accent: var(--glance-failed); }
 
         .head {
@@ -1103,6 +1108,10 @@ class PlasticSlingerGlanceCard extends HTMLElement {
           overflow: hidden;
           text-overflow: ellipsis;
         }
+        .foot.is-busy-foot .busy-sub {
+          color: color-mix(in srgb, var(--tile-accent) 45%, #fff);
+          font-weight: 700;
+        }
       </style>
       <ha-card>${bodyHtml}</ha-card>`;
 
@@ -1135,21 +1144,37 @@ class PlasticSlingerGlanceCard extends HTMLElement {
         ? "is-complete"
         : status === "paused"
           ? "is-paused"
-          : status === "failed"
-            ? "is-failed"
-            : "is-printing";
+          : status === "busy"
+            ? "is-busy"
+            : status === "failed"
+              ? "is-failed"
+              : "is-printing";
     const prog = Math.max(0, Math.min(100, Number(p.progress_percent ?? 0)));
     const blobUrl = this._blobUrls.get(id) || "";
     const transform = this._cameraTransform(p);
     const canDismiss = Boolean(p.can_dismiss);
     const isControllable = status === "printing" || status === "paused";
-    const clickable = status === "complete" || isControllable;
+    const clickable = status === "complete" || isControllable || Boolean(this._config?.tap_url);
     const title =
       status === "complete"
         ? `${p.name} · ${p.status_label || "COMPLETE"} · Tap to clear`
         : isControllable
           ? `${p.name} · ${p.status_label || ""} · Tap for printer controls`
-          : `${p.name} · ${p.status_label || ""}${p.file_name ? ` · ${p.file_name}` : ""}`;
+          : `${p.name} · ${p.status_label || ""}${status === "busy" && p.sub_text ? ` · ${p.sub_text}` : p.file_name ? ` · ${p.file_name}` : ""}`;
+    const footHtml =
+      status === "busy"
+        ? `<div class="foot is-busy-foot">
+             <div class="foot-text">
+               <span class="sub busy-sub">${esc(p.sub_text || "Running macro")}</span>
+             </div>
+           </div>`
+        : `<div class="foot" role="progressbar" aria-valuenow="${prog}" aria-valuemin="0" aria-valuemax="100">
+             <div class="fill" style="--progress: ${prog}%"></div>
+             <div class="foot-text">
+               <span class="pct">${prog}%</span>
+               <span class="sub">${esc(p.sub_text || "")}</span>
+             </div>
+           </div>`;
 
     return `
       <div class="tile ${statusClass} ${clickable ? "clickable" : ""}"
@@ -1179,13 +1204,7 @@ class PlasticSlingerGlanceCard extends HTMLElement {
                style="transform: ${esc(transform)}" />
           ${p.is_powered_off ? `<span class="cam-tag">Last frame · Off</span>` : ""}
         </div>
-        <div class="foot" role="progressbar" aria-valuenow="${prog}" aria-valuemin="0" aria-valuemax="100">
-          <div class="fill" style="--progress: ${prog}%"></div>
-          <div class="foot-text">
-            <span class="pct">${prog}%</span>
-            <span class="sub">${esc(p.sub_text || "")}</span>
-          </div>
-        </div>
+        ${footHtml}
       </div>`;
   }
 
@@ -1197,9 +1216,11 @@ class PlasticSlingerGlanceCard extends HTMLElement {
         ? colors.complete
         : status === "paused"
           ? colors.paused
-          : status === "failed"
-            ? colors.failed
-            : colors.printing;
+          : status === "busy"
+            ? colors.busy
+            : status === "failed"
+              ? colors.failed
+              : colors.printing;
     const prog = Math.max(0, Math.min(100, Number(p.progress_percent ?? 0)));
     const blobUrl = this._blobUrls.get(id) || "";
     const transform = this._cameraTransform(p);
@@ -1275,9 +1296,10 @@ class PlasticSlingerGlanceCard extends HTMLElement {
 
     const skipDrawerHtml = canSkip && this._modalSkipOpen ? this._renderSkipDrawer(p) : "";
 
+    const modalColorStyle = `--tile-accent: ${esc(accent)}; --glance-printing: ${esc(colors.printing)}; --glance-complete: ${esc(colors.complete)}; --glance-paused: ${esc(colors.paused)}; --glance-busy: ${esc(colors.busy)}; --glance-failed: ${esc(colors.failed)}`;
     return `
       <div class="modal-backdrop" data-modal-backdrop="1">
-        <div class="modal-card" style="--tile-accent: ${esc(accent)}" role="dialog" aria-modal="true" aria-label="${esc(p.name)} controls">
+        <div class="modal-card" style="${modalColorStyle}" role="dialog" aria-modal="true" aria-label="${esc(p.name)} controls">
           <div class="modal-head">
             <div class="modal-title-group">
               <span class="dot" aria-hidden="true"></span>
@@ -1841,10 +1863,12 @@ class PlasticSlingerNotificationsCard extends HTMLElement {
     const stateObj = this._hass?.states?.[this._config?.entity];
     const fallbackObj = this._hass?.states?.["sensor.plastic_slinger_active_prints"];
     const cc = stateObj?.attributes?.status_colors || fallbackObj?.attributes?.status_colors || {};
+    const paused = cc.paused || DEFAULT_COLORS.paused;
     return {
       printing: cc.printing || DEFAULT_COLORS.printing,
       complete: cc.complete || DEFAULT_COLORS.complete,
-      paused: cc.paused || DEFAULT_COLORS.paused,
+      paused,
+      busy: cc.busy || paused,
       failed: cc.failed || DEFAULT_COLORS.failed,
     };
   }
@@ -2073,6 +2097,7 @@ class PlasticSlingerNotificationsCard extends HTMLElement {
           --glance-printing: ${esc(colors.printing)};
           --glance-complete: ${esc(colors.complete)};
           --glance-paused: ${esc(colors.paused)};
+          --glance-busy: ${esc(colors.busy)};
           --glance-failed: ${esc(colors.failed)};
           --ps-teal: #14967f;
           --ps-teal-bright: #2dd4bf;
@@ -2147,12 +2172,12 @@ class PlasticSlingerNotificationsCard extends HTMLElement {
         .feed-pill.crit {
           background: color-mix(in srgb, var(--glance-failed) 24%, transparent);
           border-color: color-mix(in srgb, var(--glance-failed) 65%, transparent);
-          color: #fca5a5;
+          color: color-mix(in srgb, var(--glance-failed) 40%, #fff);
         }
         .feed-pill.warn {
           background: color-mix(in srgb, var(--glance-paused) 24%, transparent);
           border-color: color-mix(in srgb, var(--glance-paused) 65%, transparent);
-          color: #fdba74;
+          color: color-mix(in srgb, var(--glance-paused) 40%, #fff);
         }
         .clear-all-btn {
           height: 24px;
@@ -2197,6 +2222,7 @@ class PlasticSlingerNotificationsCard extends HTMLElement {
         .tile.is-printing { --tile-accent: var(--glance-printing); }
         .tile.is-complete { --tile-accent: var(--glance-complete); }
         .tile.is-paused   { --tile-accent: var(--glance-paused); }
+        .tile.is-busy     { --tile-accent: var(--glance-busy); }
         .tile.is-failed   { --tile-accent: var(--glance-failed); }
 
         .head {
@@ -2466,6 +2492,7 @@ class PlasticSlingerNotificationsCard extends HTMLElement {
     const occCount = Number(n.occurrence_count || 1);
     const relTime = this._formatRelativeTime(n.updated_at_ts || n.created_at_ts);
 
+    const modalColorStyle = `--tile-accent: ${esc(accent)}; --glance-printing: ${esc(colors.printing)}; --glance-complete: ${esc(colors.complete)}; --glance-paused: ${esc(colors.paused)}; --glance-busy: ${esc(colors.busy)}; --glance-failed: ${esc(colors.failed)}`;
     root.innerHTML = `
       <style>${MODAL_STYLES}
         .notif-detail-body {
@@ -2497,7 +2524,7 @@ class PlasticSlingerNotificationsCard extends HTMLElement {
         }
       </style>
       <div class="modal-backdrop" data-modal-backdrop="1">
-        <div class="modal-card" style="--tile-accent: ${esc(accent)}" role="dialog" aria-modal="true" aria-label="${esc(n.title || "Alert details")}">
+        <div class="modal-card" style="${modalColorStyle}" role="dialog" aria-modal="true" aria-label="${esc(n.title || "Alert details")}">
           <div class="modal-head">
             <div class="modal-title-group">
               <span class="dot" aria-hidden="true"></span>
