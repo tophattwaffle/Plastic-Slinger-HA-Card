@@ -1,7 +1,7 @@
 # Plastic Slinger Glance Card
 
 A Lovelace card for the [Plastic Slinger Home Assistant integration](https://github.com/TopHATTwaffle/Plastic-Slinger-HA):
-renders a compact **2-column 16:9 camera glance grid** of active, paused, recently completed, and failed 3D prints with a
+renders a compact **2-column 16:9 camera glance grid** of active, paused, busy, recently completed, and failed 3D prints with a
 built-in **native printer control modal** (Pause, Resume, Cancel, Chamber Light, Auto-Unload, and 2D bed-map Skip Part),
 without iframes or Ingress session cookies.
 
@@ -17,7 +17,7 @@ without iframes or Ingress session cookies.
   - **Skip Part** (`EXCLUDE_OBJECT`) drawer with an interactive top-down **2D SVG bed map** and parts list for Klipper/Moonraker prints.
   - **Auto-Unload** toggle (`Don't unload` → `Unload once` → `Always unload`) for Moonraker printers with an unload macro.
 - **Status accent colors & sort order from Plastic Slinger:** automatically uses the **Printing**, **Complete**,
-  **Paused**, and **Failed** colors and **Default / Completion Time** sort order configured in Plastic Slinger under
+  **Paused**, and **Failed** colors (with **Busy** tiles, modal status controls/banners, and notification alerts all following those configured status colors) and **Default / Completion Time** sort order configured in Plastic Slinger under
   **Settings → Printer status colors & active prints glance**.
 - **Held completed prints & powered-off frames:** completed prints stay on the card until tapped (or `×` is clicked) to
   call `plastic_slinger.dismiss_print`. When a completed printer has been powered off at its smart plug, its last
