@@ -12,6 +12,7 @@ without iframes or Ingress session cookies.
   works.
 - **Tap a printing or paused tile for native printer controls:** opens a popup modal right inside Home Assistant with:
   - Enlarged 16:9 camera feed (refreshing every 2 seconds while open) with live Nozzle / Bed / Chamber temperature pills and layer progress.
+  - **To-Make order strip & modal banner:** when a printer is printing (or holding a completed/failed) a tracked To-Make order, tiles show a slim order strip below the camera (`short_title`, part name, multiplier, buyer, and ship-by urgency), and the modal displays the full listing thumbnail, colored variation pills, personalization notes, buyer, and ship-by time (`show_to_make: true` by default).
   - **Pause / Resume** and **Cancel** (with inline confirmation so stray taps never interrupt a print).
   - **Chamber Light** toggle button (`💡`) in the modal header when supported.
   - **Skip Part** (`EXCLUDE_OBJECT`) drawer with an interactive top-down **2D SVG bed map** and parts list for Klipper/Moonraker prints.
@@ -61,6 +62,7 @@ show_empty: true
 | `snapshot_interval` | `5` | Seconds between camera snapshot refreshes while the dashboard is visible (`2`–`60`). |
 | `columns` | `2` | Grid columns (`1` or `2`). |
 | `show_empty` | `true` | When `false`, hides the card completely when no printers are active or held. |
+| `show_to_make` | `true` | Shows the slim To-Make order strip on printer tiles tied to a tracked To-Make order. |
 | `tap_url` | *(none)* | Optional path or URL to open from the modal header `↗` button (supports `{printer_id}`). |
 
 ---
@@ -100,3 +102,40 @@ tap_to_dismiss: false
 | `show_empty` | `false` | By default (`false`), collapses the card and its `<hui-card>` container to zero vertical space unless there is an active notification (stays visible while editing the dashboard). Set to `true` to always show an empty-state placeholder. |
 | `tap_to_dismiss` | `false` | When `true`, tapping a tile dismisses it immediately instead of opening the detail modal. |
 | `tap_url` | *(none)* | Optional path or URL to open from the detail modal `↗` button (supports `{printer_id}` and `{notification_id}`). |
+
+---
+
+## To Make Card (`custom:plastic-slinger-to-make-card`)
+
+Included in the same `plastic-slinger-glance-card.js` bundle: renders your open Etsy To-Make queue from `sensor.plastic_slinger_to_make` sorted by ship-by urgency, with listing thumbnails, colored variation & personalization pills, live active print chips (tapping an active printer chip opens the native printer control modal), quick filters (`All` / `Printing` / `Needs print` + shop filter), detail modal, and zero-height auto-collapse when empty.
+
+### Minimal
+
+```yaml
+type: custom:plastic-slinger-to-make-card
+```
+
+### All options (`custom:plastic-slinger-to-make-card`)
+
+```yaml
+type: custom:plastic-slinger-to-make-card
+entity: sensor.plastic_slinger_to_make
+printers_entity: sensor.plastic_slinger_active_prints
+columns: 1
+max_items: 50
+default_filter: all
+show_header: true
+show_empty: false
+```
+
+| Option | Default | Description |
+| :--- | :--- | :--- |
+| `entity` | `sensor.plastic_slinger_to_make` | The To make sensor from the `plastic_slinger` integration. |
+| `printers_entity` | `sensor.plastic_slinger_active_prints` | Active prints sensor used when tapping an active printer chip to open the live printer control modal. |
+| `columns` | `1` | List columns (`1` or `2`). |
+| `max_items` | `50` | Maximum number of To-Make rows to display (`1`–`200`). |
+| `shop` | *(all)* | Optional shop ID or shop name to filter rows to a single shop. |
+| `default_filter` | `all` | Initial filter tab (`all`, `printing`, or `needs_print`). |
+| `show_header` | `true` | Shows the summary bar (`units left`, `printing`), filter tabs, and shop picker (when multiple shops exist). |
+| `show_empty` | `false` | By default (`false`), collapses the card and its `<hui-card>` container to zero vertical space when nothing needs to be made (stays visible while editing the dashboard). Set to `true` to always show an empty-state placeholder. |
+| `tap_url` | *(none)* | Optional path or URL to open from the header or detail modal `↗` button (supports `{listing_id}` and `{row_key}`). |
